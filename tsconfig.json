@@ -1,5 +1,9 @@
 {
   "include": ["src/**/*.ts", "src/**/*.tsx", "vite.config.ts", "eslint.config.js"],
+  // El build aislado del portal genera su propio árbol de rutas, que declara
+  // los mismos tipos globales que src/routeTree.gen.ts. Se revisa aparte con
+  // tsconfig.portal.json para que no choquen.
+  "exclude": ["src/portal/**", "src/router-portal.tsx"],
   "compilerOptions": {
     "target": "ES2022",
     "jsx": "react-jsx",

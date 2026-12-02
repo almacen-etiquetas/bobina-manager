@@ -7,9 +7,10 @@ function lanzarErrorOperativo(error: unknown, mensaje: string): never {
   throw new Error(mensaje);
 }
 
-const codigoSchema = z.object({
-  codigo_etiqueta: z.string().trim().min(1).max(100),
-});
+// buscarEtiqueta vive en el módulo del portal de proveedores.
+// Se reexporta aquí para que las pantallas internas
+// (recepción, inventario) sigan importándola sin cambios.
+export { buscarEtiqueta } from "@/lib/portal-proveedor.functions";
 
 const recepcionSchema = z.object({
   codigo_etiqueta: z.string().trim().min(1).max(100),
@@ -19,32 +20,6 @@ const recepcionSchema = z.object({
   ubicacion: z.string().trim().min(1, "La ubicación es obligatoria.").max(200),
   operario: z.string().trim().max(200).optional(),
 });
-
-export const buscarEtiqueta = createServerFn({ method: "POST" })
-  .validator((data: unknown) => codigoSchema.parse(data))
-  .handler(async ({ data }) => {
-    const { supabaseAdmin } = await import(
-      "@/integrations/supabase/client.server"
-    );
-
-    const { data: row, error } = await supabaseAdmin
-      .from("etiquetas")
-      .select("codigo_etiqueta, descripcion")
-      .eq("codigo_etiqueta", data.codigo_etiqueta)
-      .maybeSingle();
-
-    if (error) {
-      lanzarErrorOperativo(
-        error,
-        "No se pudo consultar el código de etiqueta. Intente nuevamente.",
-      );
-    }
-
-    return {
-      existe: Boolean(row),
-      descripcion: row?.descripcion ?? "",
-    };
-  });
 
 export const registrarRecepcion = createServerFn({ method: "POST" })
   .middleware([requireOperario])

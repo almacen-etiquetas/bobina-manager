@@ -1,0 +1,19 @@
+{
+  // Revisión de tipos del build aislado del portal de proveedores:
+  //   bun x tsc -p tsconfig.portal.json
+  // Parte solo de los puntos de entrada del portal (los mismos que usa
+  // vite.portal.config.ts). TypeScript revisa además todo lo que esos archivos
+  // importan (componente compartido, portal-proveedor.functions,
+  // client.server, types.ts, etc.), sin incluir el resto de la aplicación.
+  "extends": "./tsconfig.json",
+  "include": [
+    "src/router-portal.tsx",
+    "src/portal/**/*.ts",
+    "src/portal/**/*.tsx",
+    "src/start.ts",
+    "src/server.ts",
+    "vite.portal.config.ts"
+  ],
+  // Anula el "exclude" heredado de tsconfig.json, que excluye src/portal.
+  "exclude": []
+}

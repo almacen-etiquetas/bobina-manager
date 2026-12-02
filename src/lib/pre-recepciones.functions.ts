@@ -14,68 +14,14 @@ function lanzarErrorOperativo(
  * =====================================================
  * PRE-RECEPCIÓN: NUEVO ENVÍO DEL PROVEEDOR
  * =====================================================
+ *
+ * registrarPreRecepcionEnvio y su esquema viven en
+ * portal-proveedor.functions.ts, junto con el resto de
+ * las funciones del portal externo. El tipo se
+ * reexporta aquí para conservar la ruta de importación.
  */
 
-const productoPreRecepcionSchema = z.object({
-  codigo_etiqueta: z
-    .string()
-    .trim()
-    .min(1)
-    .max(100),
-
-  descripcion: z
-    .string()
-    .trim()
-    .max(500),
-
-  cantidad_bobinas: z
-    .number()
-    .int()
-    .min(1)
-    .max(100),
-
-  cantidad_por_bobina: z
-    .number()
-    .int()
-    .positive()
-    .max(1_000_000_000),
-});
-
-const registrarEnvioSchema = z.object({
-  proveedor: z
-    .string()
-    .trim()
-    .min(1)
-    .max(200),
-
-  numero_remito: z
-    .string()
-    .trim()
-    .min(1)
-    .max(200),
-
-  fecha_despacho: z
-    .string()
-    .trim()
-    .regex(/^\d{4}-\d{2}-\d{2}$/),
-
-  observacion: z
-    .string()
-    .trim()
-    .max(1000),
-
-  productos: z
-    .array(productoPreRecepcionSchema)
-    .min(1)
-    .max(50),
-});
-
-export type ProductoPreRecepcion = {
-  codigo_etiqueta: string;
-  descripcion: string;
-  cantidad_bobinas: number;
-  cantidad_por_bobina: number;
-};
+export type { ProductoPreRecepcion } from "@/lib/portal-proveedor.functions";
 
 export type PreRecepcionLinea = {
   id_pre_recepcion: number;
@@ -105,84 +51,6 @@ export type PreRecepcionLinea = {
 
   created_at: string;
 };
-
-export const registrarPreRecepcionEnvio =
-  createServerFn({
-    method: "POST",
-  })
-    .validator((data: unknown) =>
-      registrarEnvioSchema.parse(data),
-    )
-    .handler(async ({ data }) => {
-      const { supabaseAdmin } =
-        await import(
-          "@/integrations/supabase/client.server"
-        );
-
-      const { data: idEnvio, error } =
-        await supabaseAdmin.rpc(
-          "registrar_pre_recepcion_envio",
-          {
-            p_proveedor:
-              data.proveedor,
-
-            p_numero_remito:
-              data.numero_remito,
-
-            p_fecha_despacho:
-              data.fecha_despacho,
-
-            p_observacion:
-              data.observacion || "",
-
-            p_productos:
-              data.productos,
-          } as never,
-        );
-
-      if (error) {
-        console.error(
-          "Error registrando pre-recepción:",
-          error,
-        );
-
-        const mensajeSupabase =
-          typeof error.message ===
-          "string"
-            ? error.message
-            : "";
-
-        if (
-          mensajeSupabase.includes(
-            "Ya existe una pre-recepción",
-          )
-        ) {
-          throw new Error(
-            "Ya existe una pre-recepción para este proveedor y número de remito.",
-          );
-        }
-
-        if (
-          mensajeSupabase.includes(
-            "es nuevo",
-          )
-        ) {
-          throw new Error(
-            mensajeSupabase,
-          );
-        }
-
-        lanzarErrorOperativo(
-          error,
-          "No se pudo registrar el envío. Intente nuevamente.",
-        );
-      }
-
-      return {
-        id_envio:
-          idEnvio as unknown as string,
-      };
-    });
 
 /*
  * =====================================================
